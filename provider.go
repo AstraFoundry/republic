@@ -331,7 +331,7 @@ func (p *Provider) request(ctx context.Context, method, format string, r HTTPReq
 	if p.Name == "github-copilot" && format == "messages" {
 		path = "/v1/messages"
 	}
-	if p.Name == "deepseek" && format == "messages" {
+	if p.Name == "deepseek" && format == "messages" && method == http.MethodPost {
 		path = "/anthropic/v1" + path
 	}
 	if p.Name == "minimax" && method == "POST" {

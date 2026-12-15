@@ -261,3 +261,40 @@ func TestProviderEnvironmentAndValidation(t *testing.T) {
 		t.Fatal("invalid spec accepted")
 	}
 }
+
+// DeepSeek's Messages transport and account model catalog share one origin.
+func TestDeepSeekMessagesModelList(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Dsh-Auth-Token") != "grant" || r.Header.Get("Authorization") != "" {
+			t.Error("unexpected account authentication")
+		}
+		switch r.Method + " " + r.URL.Path {
+		case "GET /models":
+			fmt.Fprint(w, `{"data":[{"id":"deepseek-flash"}]}`)
+		case "POST /anthropic/v1/messages":
+			fmt.Fprint(w, `{"type":"message","role":"assistant","content":[{"type":"text","text":"OK"}],"stop_reason":"end_turn"}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	p, err := GetProvider("deepseek", ProviderConfig{
+		APIBase: server.URL, APIFormat: "messages", Auth: HeaderAuth{Name: "X-Dsh-Auth-Token", Value: "grant"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	models, err := p.ListModels(context.Background())
+	if err != nil || len(models) != 1 || models[0].ID != "deepseek-flash" {
+		t.Fatalf("catalog %v, %v", models, err)
+	}
+	model, err := p.GetModel(models[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := model.Chat(context.Background(), "Hello", Options{"max_tokens": 16})
+	if err != nil || response.Text() != "OK" {
+		t.Fatalf("completion %q, %v", response.Text(), err)
+	}
+}

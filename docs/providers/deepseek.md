@@ -9,7 +9,7 @@ if err != nil { return err }
 defer model.Close()
 ```
 
-Chat uses max_tokens and replays reasoning_content. Messages requests are routed under `/anthropic/v1`. The selected format controls which options can be expressed.
+Chat uses max_tokens and replays reasoning_content. Messages completions use `POST /anthropic/v1/messages`. Model discovery uses `GET /models` in every format. The selected format controls which options can be expressed.
 
 API keys and base URLs can be provided through `ProviderConfig` or
 `REPUBLIC_DEEPSEEK_API_KEY` and
